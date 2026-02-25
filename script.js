@@ -29,10 +29,9 @@ const Player = (name, marker) => {
 
 const GameController = (() => {
     //Players
-    const player1 = Player("Player 1", "X");
-    const player2 = Player("Player 2", "O");
-    //Game state 
-    let currentPlayer = player1;
+    let player1; 
+    let player2;
+    let currentPlayer;
     let gameOver = false;
 
     //win combinations
@@ -64,27 +63,34 @@ const GameController = (() => {
         return board.every(cell => cell !== null);
     };
 
+    const setPlayers = (name1, name2) => {
+        player1 = Player(name1 || "Player 1", "X");
+        player2 = Player(name2 || "Player 2", "O");
+        currentPlayer = player1;
+    }
+
     //Play turn
     const playTurn = (index) => {
         if (gameOver) {
-            console.log("Game over!");
-            return;
-        }   
-
-    if (Gameboard.placeMark(index, currentPlayer.marker)) {
-        const winner = checkWin(Gameboard.getBoard());
-        if (winner) {
-            console.log(`${winner} wins!`);
-            gameOver = true;
-        } else if (checkTie()) {
-            console.log("It's a tie!");
-            gameOver = true;
-        } else {
-            currentPlayer = currentPlayer === player1 ? player2 : player1;
-        } 
-     }  else {
-            console.log("Cell already occupied. Try again.");
+            return("Game over!");
         }
+
+        if (Gameboard.placeMark(index, currentPlayer.marker)) {
+            const winner = checkWin(Gameboard.getBoard());
+            if (winner) {
+                gameOver = true;
+                const winnerName = winner === "X" ? player1.name : player2.name;
+                return `${winnerName} wins!`;
+            } else if (checkTie()) {
+                gameOver = true;
+                return "It's a tie!"    ;
+            } else {
+                currentPlayer = currentPlayer === player1 ? player2 : player1;
+                return null;
+            } 
+        }  else {
+                return "Cell already occupied. Try again.";
+            }
     };
 
     //Reset game
@@ -94,5 +100,54 @@ const GameController = (() => {
         gameOver = false;
     };
 
-    return { playTurn, resetGame }; 
+    return { setPlayers, playTurn, resetGame }; 
+})();
+
+
+const DisplayController = (() => {
+  const cells = document.querySelectorAll(".cell");
+  const resultDisplay = document.getElementById("result");
+  const resetBtn = document.getElementById("reset-btn");
+  const startBtn = document.getElementById("start-btn");
+  const name1Input = document.getElementById("player1-name");
+  const name2Input = document.getElementById("player2-name");
+
+  // Render the board
+  const render = () => {
+    const board = Gameboard.getBoard();
+    cells.forEach((cell, index) => {
+      cell.textContent = board[index] ? board[index] : "";
+    });
+  };
+
+  const showResult = (message) => {
+    resultDisplay.textContent = message;
+  };
+
+  // Handle cell clicks
+  cells.forEach(cell => {
+    cell.addEventListener("click", () => {
+      const index = parseInt(cell.getAttribute("data-index"));
+      const message = GameController.playTurn(index);
+      render();
+      if (message) showResult(message);
+    });
+  });
+
+  // Handle reset
+  resetBtn.addEventListener("click", () => {
+    GameController.resetGame();
+    render();
+    showResult("");
+  });
+
+  // Handle start button
+  startBtn.addEventListener("click", () => {
+    GameController.setPlayers(name1Input.value, name2Input.value);
+    GameController.resetGame();
+    render();
+    showResult("");
+  });
+
+  return { render, showResult };
 })();
